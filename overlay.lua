@@ -11,6 +11,7 @@
 -- the whole desktop, or click/type. The overlay is click-through.
 --
 -- Hotkeys:
+--   F10  clear all annotations (the overlay stays on)
 --   F11  turn the overlay on/off (starts OFF). Turning it off clears
 --        drawings and deletes snapshots.
 --   F12  snapshot the REAPER windows, turning the overlay on if it's off
@@ -495,6 +496,11 @@ function M.start()
   table.insert(hotkeys, hs.hotkey.bind({}, "f11",
     function() setEnabled(not enabled) end))
   table.insert(hotkeys, hs.hotkey.bind({}, "f12", takeSnapshot))
+  table.insert(hotkeys, hs.hotkey.bind({}, "f10", function()
+    annotations = {}
+    render()
+    writeStatus(0, {})
+  end))
   writeStatus(0, {})
   return M
 end

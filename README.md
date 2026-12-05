@@ -50,10 +50,11 @@ To update: `git -C ~/repos/claude-overlay diff`, review, re-run the
 
 | Keys  | Action                                   |
 |-------|------------------------------------------|
+| F10   | Clear annotations (overlay stays on)     |
 | F11   | Overlay on/off                           |
 | F12   | Snapshot REAPER windows for Claude (turns the overlay on if off) |
 
-On a Mac keyboard, F11/F12 may need `fn` unless "Use F1, F2, etc. keys
+On a Mac keyboard, F10–F12 may need `fn` unless "Use F1, F2, etc. keys
 as standard function keys" is on (System Settings → Keyboard). If F11
 still shows the desktop, turn off that shortcut under Keyboard
 Shortcuts → Mission Control.

@@ -13,7 +13,7 @@
 -- Hotkeys:
 --   F11  turn the overlay on/off (starts OFF). Turning it off clears
 --        drawings and deletes snapshots.
---   F12  snapshot the REAPER windows (only while ON)
+--   F12  snapshot the REAPER windows, turning the overlay on if it's off
 
 local M = {}
 
@@ -61,6 +61,7 @@ local snapWindows = {}   -- "w1" -> CGWindowNumber, from the last snapshot
 local lastSnapshotAt = nil
 local watcher, tick, screenWatcher
 local hotkeys = {}
+local setEnabled -- defined below; used by takeSnapshot
 
 ------------------------------------------------------------------------
 -- Files
@@ -129,10 +130,8 @@ local function currentFrame(id)
 end
 
 local function takeSnapshot()
-  if not enabled then
-    hs.alert.show("Claude overlay is OFF (F11 turns it on): no snapshot taken", 1.5)
-    return
-  end
+  -- Pressing F12 is an explicit "look now", so it also turns the overlay on.
+  if not enabled then setEnabled(true) end
   deleteSnapshotFiles()
   snapWindows = {}
   local wins = reaperWindows()
@@ -468,7 +467,7 @@ local function onTick()
   end
 end
 
-local function setEnabled(on)
+function setEnabled(on)
   enabled = on
   if not on then
     annotations = {}

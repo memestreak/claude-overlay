@@ -34,12 +34,24 @@ time.*
 ## Install
 
 Hammerspoon runs a reviewed *copy* of `overlay.lua` from
-`~/.hammerspoon/`, which Claude's sandbox cannot write to. Edits in
-this repo do nothing until you review and copy them.
+`~/.hammerspoon/`, which Claude is blocked from writing to (see
+[Claude Code setup](#claude-code-setup)). Edits in this repo do
+nothing until you review and copy them.
 
-1. `brew install --cask hammerspoon` and launch it. Leave "Launch at
+1. **Clone to `~/repos/claude-overlay`.** The path is fixed: the
+   overlay reads commands from and writes snapshots to
+   `~/repos/claude-overlay/run/` (`ROOT` near the top of
+   `overlay.lua`). To clone elsewhere, change `ROOT` before copying
+   the script, and use your path wherever this README says
+   `~/repos/claude-overlay`.
+
+   ```
+   git clone https://github.com/memestreak/claude-overlay ~/repos/claude-overlay
+   ```
+
+2. `brew install --cask hammerspoon` and launch it. Leave "Launch at
    login" off if you want it running only during sessions.
-2. Copy the script and create the config:
+3. Copy the script and create the config:
 
    ```
    cp ~/repos/claude-overlay/overlay.lua ~/.hammerspoon/claude-overlay.lua
@@ -51,12 +63,77 @@ this repo do nothing until you review and copy them.
    claudeOverlay = dofile(os.getenv("HOME") .. "/.hammerspoon/claude-overlay.lua").start()
    ```
 
-3. Hammerspoon menu → Reload Config. Grant Screen Recording when asked
+4. Hammerspoon menu → Reload Config. Grant Screen Recording when asked
    (System Settings → Privacy & Security → Screen & System Audio
    Recording), then reload again.
+5. Set up Claude Code as described next.
 
 To update: `git -C ~/repos/claude-overlay diff`, review, re-run the
 `cp`, reload config.
+
+To capture another app, add its process name (as Activity Monitor
+shows it) to `APPS` in `overlay.lua`, then update as above.
+
+## Claude Code setup
+
+Two pieces: settings that enforce the security model, and a skill
+that teaches Claude how to use the overlay.
+
+### Settings
+
+Merge these into `~/.claude/settings.json`. They assume Claude Code's
+Bash sandbox is on (`"sandbox": {"enabled": true}`).
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Edit(~/.hammerspoon/**)",
+      "Write(~/.hammerspoon/**)"
+    ]
+  },
+  "sandbox": {
+    "filesystem": {
+      "allowWrite": ["~/repos/claude-overlay/run/inbox"],
+      "denyWrite": ["~/.hammerspoon"]
+    }
+  }
+}
+```
+
+| Setting | What it does |
+|---------|--------------|
+| `permissions.deny` | Blocks Claude's file-editing tools from `~/.hammerspoon/`, in every permission mode |
+| `sandbox.filesystem.denyWrite` | Blocks shell commands (any program they run) from writing there, enforced by macOS |
+| `sandbox.filesystem.allowWrite` | Lets `bin/overlay` drop commands in the inbox. Without it, Claude can't draw |
+
+Together they keep the running script out of Claude's reach: changes
+only take effect when you copy them in yourself. Without them, the
+"reviewed copy" step protects nothing.
+
+One gap remains: Claude can ask to run a command outside the sandbox,
+and if you approve it, `denyWrite` doesn't apply. To remove that
+option entirely, also set `"allowUnsandboxedCommands": false` under
+`sandbox`. The catch is that commands that really need to run outside
+the sandbox will fail instead of asking.
+
+Setting names change between Claude Code versions; check them against
+the current Claude Code settings docs.
+
+### Skill
+
+[`skill/SKILL.md`](skill/SKILL.md) teaches Claude the workflow: ask
+for an F12 snapshot, read `latest.json` and the images, convert image
+pixels to points, draw with `bin/overlay`, check `run/status.json`,
+and follow the security rules above. Install it as a personal skill:
+
+```
+mkdir -p ~/.claude/skills/claude-overlay
+cp ~/repos/claude-overlay/skill/SKILL.md ~/.claude/skills/claude-overlay/
+```
+
+New Claude Code sessions load it when you ask about something on
+screen, or when you mention the overlay.
 
 ## Use
 

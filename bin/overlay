@@ -1,0 +1,24 @@
+#!/bin/bash
+# Send drawing commands to the Hammerspoon overlay.
+#
+#   bin/overlay '{"cmd":"arrow","win":"w1","from":[300,200],"to":[120,80],"text":"Click here"}'
+#   bin/overlay '[{"cmd":"clear"},{"cmd":"box","at":[10,10],"size":[200,40]}]'
+#
+# The file is written to a hidden temp name and then renamed, so the
+# overlay never reads a half-written command.
+set -euo pipefail
+
+if [ $# -ne 1 ]; then
+  echo "usage: overlay '<json command or array of commands>'" >&2
+  exit 2
+fi
+
+inbox="$(cd "$(dirname "$0")/.." && pwd)/run/inbox"
+if [ ! -d "$inbox" ]; then
+  echo "overlay: $inbox missing; is Hammerspoon running the overlay?" >&2
+  exit 1
+fi
+
+tmp="$(mktemp "$inbox/.cmd.XXXXXX")"
+printf '%s\n' "$1" > "$tmp"
+mv "$tmp" "$inbox/$(date +%s)-$$.json"

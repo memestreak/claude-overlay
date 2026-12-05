@@ -1,0 +1,63 @@
+# claude-overlay
+
+A draw-only annotation layer, so Claude can point at things on screen
+(arrows, boxes, labels) while you work in REAPER.
+
+## Security model
+
+- **Draw only.** Commands are JSON data in `run/inbox/`, validated
+  against a fixed list (`arrow`, `box`, `circle`, `label`, `clear`).
+  Nothing is evaluated or executed. `hs.ipc` is not used.
+- **You trigger every snapshot.** Only the ⌃⌥⌘S hotkey captures, and
+  only windows owned by REAPER/Playtime. There is no command for it.
+- **Visible.** A "● Claude overlay" pill shows while it's on, and every
+  snapshot flashes a 📷 alert.
+- **Kill switch.** ⌃⌥⌘O toggles it. It starts OFF. Turning it off
+  clears drawings and deletes snapshots.
+- **Short-lived files.** Snapshots are deleted after 10 minutes, on the
+  next snapshot, on OFF, and on reload.
+- **Permissions.** Hammerspoon needs Screen Recording only. It does not
+  need Accessibility; decline that prompt.
+
+## Install
+
+1. `brew install --cask hammerspoon` and launch it.
+2. Create `~/.hammerspoon/init.lua` containing:
+
+   ```lua
+   claudeOverlay = dofile(os.getenv("HOME") .. "/repos/claude-overlay/overlay.lua").start()
+   ```
+
+3. Hammerspoon menu → Reload Config. Grant Screen Recording when asked
+   (System Settings → Privacy & Security → Screen & System Audio
+   Recording), then reload again.
+
+## Use
+
+| Keys  | Action                                   |
+|-------|------------------------------------------|
+| ⌃⌥⌘O  | Overlay on/off                           |
+| ⌃⌥⌘S  | Snapshot REAPER windows for Claude       |
+
+Snapshots land in `run/snapshots/` with `latest.json` describing each
+window (`w1`, `w2`, …), its title and its frame in screen points.
+
+Draw with `bin/overlay '<json>'`. Coordinates are screen points; with
+`"win": "w1"` they are points relative to that window's top-left, and
+follow the window if it moves. Optional fields: `text`, `color`
+(red/yellow/green/blue), `ttl` (seconds, default 20, max 300).
+
+```json
+{"cmd":"arrow","win":"w1","from":[400,300],"to":[120,80],"text":"Click +"}
+{"cmd":"box","win":"w1","at":[100,60],"size":[40,40],"color":"yellow"}
+{"cmd":"circle","win":"w1","at":[120,80],"radius":30}
+{"cmd":"label","win":"w1","at":[20,20],"text":"Step 1"}
+{"cmd":"clear"}
+```
+
+Results and errors from the last batch are in `run/status.json`.
+
+## Uninstall
+
+Remove the line from `~/.hammerspoon/init.lua` (or Hammerspoon itself)
+and revoke Screen Recording in System Settings.

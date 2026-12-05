@@ -23,8 +23,14 @@ local INBOX = RUN .. "/inbox"
 local SNAPS = RUN .. "/snapshots"
 local STATUS = RUN .. "/status.json"
 
--- Only windows owned by these apps are ever captured.
+-- Only windows owned by these apps are ever captured (plus any app whose
+-- name contains "playtime" or "helgobox").
 local APPS = { REAPER = true, Playtime = true, Helgobox = true }
+-- Window levels below the Dock (20): normal (0) and floating panels such
+-- as Playtime's window. Excludes the Dock, menus and system overlays.
+local MAX_WINDOW_LAYER = 19
+-- Snapshot pixels per screen point. 1 keeps uploads small; 2 is sharper.
+local SNAPSHOT_SCALE = 1
 
 local SNAPSHOT_MAX_AGE = 10 * 60 -- seconds
 local DEFAULT_TTL = 20           -- seconds an annotation stays up
@@ -86,16 +92,26 @@ end
 ------------------------------------------------------------------------
 -- Windows (CGWindowList; needs Screen Recording, not Accessibility)
 
+local function allowedOwner(name)
+  if APPS[name] then return true end
+  local l = name:lower()
+  return l:find("playtime", 1, true) ~= nil or l:find("helgobox", 1, true) ~= nil
+end
+
 local function reaperWindows()
   local out = {}
   for _, w in ipairs(hs.window.list() or {}) do
     local b = w.kCGWindowBounds
-    if APPS[w.kCGWindowOwnerName or ""] and (w.kCGWindowLayer or 0) == 0
+    local layer = w.kCGWindowLayer or 0
+    if allowedOwner(w.kCGWindowOwnerName or "")
+        and layer >= 0 and layer <= MAX_WINDOW_LAYER
+        and (w.kCGWindowAlpha or 1) > 0
         and b and b.Width > 80 and b.Height > 80 then
       table.insert(out, {
         id = w.kCGWindowNumber,
         app = w.kCGWindowOwnerName,
         title = w.kCGWindowName or "",
+        layer = layer,
         frame = { x = b.X, y = b.Y, w = b.Width, h = b.Height },
       })
     end
@@ -125,23 +141,34 @@ local function takeSnapshot()
     return
   end
   local stamp = os.date("%Y%m%d-%H%M%S")
-  local manifest = { taken = stamp, windows = {} }
+  local manifest = { taken = stamp, scale = SNAPSHOT_SCALE, windows = {} }
+  local failed = 0
   for i, w in ipairs(wins) do
     local img = hs.window.snapshotForID(w.id)
     if img then
+      img = img:setSize({ w = w.frame.w * SNAPSHOT_SCALE,
+                          h = w.frame.h * SNAPSHOT_SCALE }, true) or img
       local sid = "w" .. i
       local name = string.format("%s-%s.png", stamp, sid)
       img:saveToFile(SNAPS .. "/" .. name)
       snapWindows[sid] = w.id
       table.insert(manifest.windows, {
-        id = sid, app = w.app, title = w.title, file = name, frame = w.frame,
+        id = sid, app = w.app, title = w.title, layer = w.layer,
+        file = name, frame = w.frame,
       })
+    else
+      failed = failed + 1
     end
   end
   hs.json.write(manifest, SNAPS .. "/latest.json", true, true)
   lastSnapshotAt = os.time()
-  hs.alert.show(string.format("📷 Snapshot of %d REAPER window(s) for Claude",
-    #manifest.windows), 1.5)
+  if #manifest.windows == 0 then
+    hs.alert.show("📷 Capture failed: check Screen Recording permission, "
+      .. "then quit and relaunch Hammerspoon", 3)
+  else
+    hs.alert.show(string.format("📷 Snapshot of %d REAPER window(s) for Claude%s",
+      #manifest.windows, failed > 0 and (" (" .. failed .. " failed)") or ""), 1.5)
+  end
   writeStatus(0, {})
 end
 

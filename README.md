@@ -4,6 +4,15 @@ A draw-only annotation layer, so Claude can point at things on screen
 (arrows, boxes, labels) while you work in REAPER, Fusion, Ableton
 Live and the other apps on the allowlist.
 
+![Claude's annotations drawn over a ReaLearn mapping dialog in REAPER:
+colored boxes around the source, target, knob range and takeover
+settings, each with a short note](docs/annotated-mapping.webp)
+
+*A ReaLearn mapping dialog in REAPER, annotated by Claude. You press
+F12 to snapshot the window, ask a question, and Claude draws its
+answer on top of the app itself. The drawings fade out after a set
+time.*
+
 ## Security model
 
 - **Draw only.** Commands are JSON data in `run/inbox/`, validated

@@ -21,16 +21,30 @@ A draw-only annotation layer, so Claude can point at things on screen
 
 ## Install
 
-1. `brew install --cask hammerspoon` and launch it.
-2. Create `~/.hammerspoon/init.lua` containing:
+Hammerspoon runs a reviewed *copy* of `overlay.lua` from
+`~/.hammerspoon/`, which Claude's sandbox cannot write to. Edits in
+this repo do nothing until you review and copy them.
+
+1. `brew install --cask hammerspoon` and launch it. Leave "Launch at
+   login" off if you want it running only during sessions.
+2. Copy the script and create the config:
+
+   ```
+   cp ~/repos/claude-overlay/overlay.lua ~/.hammerspoon/claude-overlay.lua
+   ```
+
+   `~/.hammerspoon/init.lua`, containing only:
 
    ```lua
-   claudeOverlay = dofile(os.getenv("HOME") .. "/repos/claude-overlay/overlay.lua").start()
+   claudeOverlay = dofile(os.getenv("HOME") .. "/.hammerspoon/claude-overlay.lua").start()
    ```
 
 3. Hammerspoon menu → Reload Config. Grant Screen Recording when asked
    (System Settings → Privacy & Security → Screen & System Audio
    Recording), then reload again.
+
+To update: `git -C ~/repos/claude-overlay diff`, review, re-run the
+`cp`, reload config.
 
 ## Use
 

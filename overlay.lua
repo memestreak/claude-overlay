@@ -11,9 +11,9 @@
 -- the whole desktop, or click/type. The overlay is click-through.
 --
 -- Hotkeys:
---   ctrl-alt-cmd-O  turn the overlay on/off (starts OFF). Turning it off
---                   clears drawings and deletes snapshots.
---   ctrl-alt-cmd-S  snapshot the REAPER windows (only while ON)
+--   F11  turn the overlay on/off (starts OFF). Turning it off clears
+--        drawings and deletes snapshots.
+--   F12  snapshot the REAPER windows (only while ON)
 
 local M = {}
 
@@ -130,7 +130,7 @@ end
 
 local function takeSnapshot()
   if not enabled then
-    hs.alert.show("Claude overlay is OFF: no snapshot taken", 1.5)
+    hs.alert.show("Claude overlay is OFF (F11 turns it on): no snapshot taken", 1.5)
     return
   end
   deleteSnapshotFiles()
@@ -493,9 +493,9 @@ function M.start()
     canvases = {}
     render()
   end):start()
-  table.insert(hotkeys, hs.hotkey.bind({ "ctrl", "alt", "cmd" }, "O",
+  table.insert(hotkeys, hs.hotkey.bind({}, "f11",
     function() setEnabled(not enabled) end))
-  table.insert(hotkeys, hs.hotkey.bind({ "ctrl", "alt", "cmd" }, "S", takeSnapshot))
+  table.insert(hotkeys, hs.hotkey.bind({}, "f12", takeSnapshot))
   writeStatus(0, {})
   return M
 end

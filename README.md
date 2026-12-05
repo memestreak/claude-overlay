@@ -8,11 +8,11 @@ A draw-only annotation layer, so Claude can point at things on screen
 - **Draw only.** Commands are JSON data in `run/inbox/`, validated
   against a fixed list (`arrow`, `box`, `circle`, `label`, `clear`).
   Nothing is evaluated or executed. `hs.ipc` is not used.
-- **You trigger every snapshot.** Only the ⌃⌥⌘S hotkey captures, and
+- **You trigger every snapshot.** Only the F12 hotkey captures, and
   only windows owned by REAPER/Playtime. There is no command for it.
 - **Visible.** A "● Claude overlay" pill shows while it's on, and every
   snapshot flashes a 📷 alert.
-- **Kill switch.** ⌃⌥⌘O toggles it. It starts OFF. Turning it off
+- **Kill switch.** F11 toggles it. It starts OFF. Turning it off
   clears drawings and deletes snapshots.
 - **Short-lived files.** Snapshots are deleted after 10 minutes, on the
   next snapshot, on OFF, and on reload.
@@ -50,8 +50,13 @@ To update: `git -C ~/repos/claude-overlay diff`, review, re-run the
 
 | Keys  | Action                                   |
 |-------|------------------------------------------|
-| ⌃⌥⌘O  | Overlay on/off                           |
-| ⌃⌥⌘S  | Snapshot REAPER windows for Claude       |
+| F11   | Overlay on/off                           |
+| F12   | Snapshot REAPER windows for Claude       |
+
+On a Mac keyboard, F11/F12 may need `fn` unless "Use F1, F2, etc. keys
+as standard function keys" is on (System Settings → Keyboard). If F11
+still shows the desktop, turn off that shortcut under Keyboard
+Shortcuts → Mission Control.
 
 Snapshots land in `run/snapshots/` with `latest.json` describing each
 window (`w1`, `w2`, …), its title and its frame in screen points.

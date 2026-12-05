@@ -4,8 +4,9 @@
 --   * Draw arrows, boxes, circles and labels that fade out on their own.
 --     Commands arrive as JSON files in run/inbox/. They are parsed as
 --     data and validated; nothing in them is ever executed.
---   * Snapshot the on-screen windows of REAPER (and Playtime) when YOU
---     press the snapshot hotkey. Nothing else can trigger a snapshot.
+--   * Snapshot the on-screen windows of the allowed apps (APPS below)
+--     when YOU press the snapshot hotkey. Nothing else can trigger a
+--     snapshot.
 --
 -- What it cannot do: run code or shell commands, capture other apps or
 -- the whole desktop, or click/type. The overlay is click-through.
@@ -14,7 +15,8 @@
 --   F10  clear all annotations (the overlay stays on)
 --   F11  turn the overlay on/off (starts OFF). Turning it off clears
 --        drawings and deletes snapshots.
---   F12  snapshot the REAPER windows, turning the overlay on if it's off
+--   F12  snapshot the allowed apps' windows, turning the overlay on if
+--        it's off
 
 local M = {}
 
@@ -25,8 +27,16 @@ local SNAPS = RUN .. "/snapshots"
 local STATUS = RUN .. "/status.json"
 
 -- Only windows owned by these apps are ever captured (plus any app whose
--- name contains "playtime" or "helgobox").
-local APPS = { REAPER = true, Playtime = true, Helgobox = true }
+-- name contains "playtime" or "helgobox"). Names are the owning
+-- process's name as Activity Monitor shows it, matched exactly.
+local APPS = {
+  REAPER = true, Playtime = true, Helgobox = true,
+  -- Autodesk Fusion: its bundle name is "Fusion" and its executable
+  -- "Autodesk Fusion"; list both until we see which one macOS reports.
+  Fusion = true, ["Autodesk Fusion"] = true,
+  Claude = true, -- Claude desktop app
+  Live = true,   -- Ableton Live
+}
 -- Window levels below the Dock (20): normal (0) and floating panels such
 -- as Playtime's window. Excludes the Dock, menus and system overlays.
 local MAX_WINDOW_LAYER = 19
@@ -100,7 +110,7 @@ local function allowedOwner(name)
   return l:find("playtime", 1, true) ~= nil or l:find("helgobox", 1, true) ~= nil
 end
 
-local function reaperWindows()
+local function allowedWindows()
   local out = {}
   for _, w in ipairs(hs.window.list() or {}) do
     local b = w.kCGWindowBounds
@@ -135,9 +145,9 @@ local function takeSnapshot()
   if not enabled then setEnabled(true) end
   deleteSnapshotFiles()
   snapWindows = {}
-  local wins = reaperWindows()
+  local wins = allowedWindows()
   if #wins == 0 then
-    hs.alert.show("No REAPER windows on screen", 1.5)
+    hs.alert.show("No allowed app windows on screen", 1.5)
     return
   end
   local stamp = os.date("%Y%m%d-%H%M%S")
@@ -150,7 +160,9 @@ local function takeSnapshot()
                           h = w.frame.h * SNAPSHOT_SCALE }, true) or img
       local sid = "w" .. i
       local name = string.format("%s-%s.png", stamp, sid)
-      img:saveToFile(SNAPS .. "/" .. name)
+      -- true: write the image at its size() as pixels. Without it, a
+      -- Retina capture keeps its 2x backing pixels whatever size we set.
+      img:saveToFile(SNAPS .. "/" .. name, true)
       snapWindows[sid] = w.id
       table.insert(manifest.windows, {
         id = sid, app = w.app, title = w.title, layer = w.layer,
@@ -166,7 +178,7 @@ local function takeSnapshot()
     hs.alert.show("📷 Capture failed: check Screen Recording permission, "
       .. "then quit and relaunch Hammerspoon", 3)
   else
-    hs.alert.show(string.format("📷 Snapshot of %d REAPER window(s) for Claude%s",
+    hs.alert.show(string.format("📷 Snapshot of %d window(s) for Claude%s",
       #manifest.windows, failed > 0 and (" (" .. failed .. " failed)") or ""), 1.5)
   end
   writeStatus(0, {})

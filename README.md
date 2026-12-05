@@ -1,7 +1,8 @@
 # claude-overlay
 
 A draw-only annotation layer, so Claude can point at things on screen
-(arrows, boxes, labels) while you work in REAPER.
+(arrows, boxes, labels) while you work in REAPER, Fusion, Ableton
+Live and the other apps on the allowlist.
 
 ## Security model
 
@@ -9,7 +10,9 @@ A draw-only annotation layer, so Claude can point at things on screen
   against a fixed list (`arrow`, `box`, `circle`, `label`, `clear`).
   Nothing is evaluated or executed. `hs.ipc` is not used.
 - **You trigger every snapshot.** Only the F12 hotkey captures, and
-  only windows owned by REAPER/Playtime. There is no command for it.
+  only windows owned by the apps in `APPS` in `overlay.lua` (REAPER,
+  Playtime, Helgobox, Fusion, Claude, Ableton Live). There is no
+  command for it.
 - **Visible.** A "● Claude overlay" pill shows while it's on, and every
   snapshot flashes a 📷 alert.
 - **Kill switch.** F11 toggles it. It starts OFF. Turning it off
@@ -52,7 +55,7 @@ To update: `git -C ~/repos/claude-overlay diff`, review, re-run the
 |-------|------------------------------------------|
 | F10   | Clear annotations (overlay stays on)     |
 | F11   | Overlay on/off                           |
-| F12   | Snapshot REAPER windows for Claude (turns the overlay on if off) |
+| F12   | Snapshot the allowed apps' windows for Claude (turns the overlay on if off) |
 
 On a Mac keyboard, F10–F12 may need `fn` unless "Use F1, F2, etc. keys
 as standard function keys" is on (System Settings → Keyboard). If F11
